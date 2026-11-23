@@ -38,13 +38,18 @@ def normalize_url(url: str) -> str:
 def canonical_handle(url: str) -> str:
     """The identity part of a profile URL, for cross-platform matching:
     e.g. linkedin.com/in/john-smith -> 'linkedin.com/in/john-smith',
-    instagram.com/john.smith -> 'instagram.com/john.smith'."""
+    instagram.com/john.smith -> 'instagram.com/john.smith'.
+
+    The FULL path is the handle: using only the first segment would
+    collapse every LinkedIn profile to 'linkedin.com/in' (and every
+    YouTube channel to 'youtube.com/channel') and wrongly merge
+    different people into one prospect.
+    """
     parsed = urlparse(url.strip().lower())
     host = parsed.hostname or ""
     if host.startswith("www."):
         host = host[4:]
-    path = parsed.path.strip("/").split("/")[0] if parsed.path.strip("/") else ""
-    # First path segment is the handle on most social platforms.
+    path = parsed.path.strip("/")
     return f"{host}/{path}" if path else host
 
 

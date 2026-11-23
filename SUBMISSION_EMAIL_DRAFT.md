@@ -66,7 +66,7 @@ How this build answers the feedback on my previous test
   variables — nothing is committed to the repo.
 - Code quality: the pipeline is split into small services
   (query understanding, search, extraction, scoring,
-  deduplication, orchestration) with 29 unit tests, all passing.
+  deduplication, orchestration) with 30 unit tests, all passing.
 - Correctness: only verified public profiles are returned, with
   the search snippet as evidence; anything inferred is labelled,
   and platforms that could not be integrated are documented as

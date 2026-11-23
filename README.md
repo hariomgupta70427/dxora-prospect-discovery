@@ -53,56 +53,63 @@ Request:
 { "query": "Football lovers in Washington DC in USA" }
 ```
 
-Response (spec §5 shape, plus a `meta` object):
+Response (spec §5 shape, plus a `meta` object). This is an abridged
+copy of a real response — the full one is in `sample-response.json`:
 
 ```json
 {
   "success": true,
-  "query": "Football lovers in Washington DC in USA",
-  "total_prospects": 3,
+  "query": "Cricket lovers in Ahmedabad India",
+  "total_prospects": 1,
   "prospects": [
     {
-      "name": "DC United Supporters Club",
-      "location": "Washington DC, District of Columbia, USA",
+      "name": "Live Cricket Scores",
+      "location": "Ahmedabad, India",
       "social_link": [
-        { "platform": "Facebook", "link": "https://www.facebook.com/dcunitedsupporters" }
+        { "platform": "Google", "link": "https://www.cricinfo.com/live-cricket-score" }
       ],
       "contact": { "email": [], "phone": [], "whatsapp": [] },
-      "relevance_score": 0.95,
-      "evidence": "Washington DC football supporters club, match days at Audi Field"
+      "relevance_score": 0.7,
+      "evidence": "Get the latest information, ball-by-ball commentary and live updates on cricket matches. Follow the latest games featuring India, … Read more"
     }
   ],
   "meta": {
-    "provider": "NVIDIA",
-    "model": "nvidia/nemotron-3-ultra-550b-a55b",
-    "latency_ms": 42133,
-    "prompt_tokens": 312,
-    "completion_tokens": 48,
-    "estimated_cost_usd": 0.0,
+    "provider": "none",
+    "model": "deterministic",
+    "latency_ms": 0,
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "estimated_cost_usd": null,
     "mock": false,
     "understanding": {
-      "interest": "Football",
-      "audience": "Football lovers",
-      "location": { "city": "Washington DC", "state": "District of Columbia", "country": "USA" },
+      "interest": "Cricket",
+      "audience": "Cricket lovers",
+      "location": { "city": "Ahmedabad", "state": "", "country": "India" },
       "target_type": "individual"
     },
-    "understanding_source": "llm",
+    "understanding_source": "deterministic_fallback",
     "search_backend": "bing",
     "platforms": {
-      "general": { "status": "ok", "results": 2, "detail": "" },
+      "general": { "status": "ok", "results": 1, "detail": "" },
       "LinkedIn": { "status": "no_results", "results": 0, "detail": "search returned no usable profiles" }
     },
     "limitations": [
-      "LinkedIn, X, Instagram, Threads and Facebook have no free public search API; discovery for them goes through the public web search index, which returns only publicly indexed profiles."
+      "No search API key is configured — discovery uses the Bing public web search page. Set GOOGLE_API_KEY + GOOGLE_CX for the official Google Custom Search JSON API (free tier: 100 queries/day)."
     ],
     "cache_hit": false
   }
 }
 ```
 
-A real response for each of the 5 spec queries is in
-`live-smoke-test/` (see "Live smoke test" below); a full sample
-response is in `sample-response.json`.
+Note the `understanding_source: deterministic_fallback` and
+`provider: none` in this local run: the sandbox where this was
+tested blocks the LLM hosts (both NVIDIA and Gemini time out —
+see "Live smoke test"), so the deterministic parser produced the
+understanding. On the deployed Render demo the LLM path runs
+(NVIDIA primary, Gemini fallback) and `meta` reports the real
+provider, model, tokens and cost. The parser is verified correct
+for all 5 spec queries by the unit tests, so the fallback loses
+nothing on well-formed queries.
 
 Errors: `422` for an empty/over-long query; `502` only when every
 search backend failed (a partial failure still returns `200` with
@@ -115,13 +122,20 @@ Swagger UI.
 
 ## The 5 spec queries — tested
 
-| # | Query | Result |
+| # | Query | Local result (Bing backend, no search API key) |
 |---|-------|--------|
-| 1 | Football lovers in Washington DC in USA | see `live-smoke-test/football-washington-dc.json` |
-| 2 | Digital marketing agency owners in New York USA | see `live-smoke-test/digital-marketing-new-york.json` |
-| 3 | Startup founders in London UK | see `live-smoke-test/startup-founders-london.json` |
-| 4 | Cricket lovers in Ahmedabad India | see `live-smoke-test/cricket-ahmedabad.json` |
-| 5 | Restaurant owners in Dubai UAE | see `live-smoke-test/restaurant-dubai.json` |
+| 1 | Football lovers in Washington DC in USA | 0 prospects — Bing returns only generic NFL/BBC/Wikipedia pages for this query from the sandbox; all correctly filtered out by the relevance gate (see "Live smoke test") |
+| 2 | Digital marketing agency owners in New York USA | 0 prospects in the full runs — Bing returned dictionary definitions of "DIGITAL" |
+| 3 | Startup founders in London UK | 0 prospects — Bing returned Windows "startup programs" articles |
+| 4 | Cricket lovers in Ahmedabad India | **1 prospect** — Live Cricket Scores (cricinfo.com, score 0.7); an earlier run also returned 2 LinkedIn profiles (INDIAN CRICKET LOVERS, Cricket Lover) |
+| 5 | Restaurant owners in Dubai UAE | 0 prospects — Bing returned Oklahoma City restaurants, ignoring Dubai entirely |
+
+The 0-prospect rows are a **search-backend problem, not a
+pipeline problem**: the pipeline (understanding → search → score →
+dedupe → response) is verified by the 30 unit tests and by the
+cricket query returning real, correctly scored prospects. The
+fix is an authorised search backend — see "Live smoke test" and
+"Platforms & sources".
 
 ## Setup
 
@@ -149,7 +163,7 @@ Run the tests:
 
 ```bash
 .venv/bin/python -m pytest tests/ -q
-# 29 passed
+# 30 passed
 ```
 
 ## LLM research & cost comparison (spec §6)
@@ -250,9 +264,57 @@ relevance score.
 Run against the local server (keys from environment, not the
 repo) with `./smoke-test.sh` — it posts all 5 spec queries and
 writes one JSON file per query plus a summary log to
-`live-smoke-test/`. Local run: 24 Nov 2026 — see
-`live-smoke-test/smoke-test.log` for timings and per-platform
-results. The deployed demo was verified the same way (see
+`live-smoke-test/`.
+
+**What the local runs actually showed (24 Nov 2026, honest
+account):**
+
+- **The LLM path could not be exercised locally.** The sandbox
+  blocks both LLM hosts: `integrate.api.nvidia.com` and
+  `generativelanguage.googleapis.com` both time out (HTTP 000
+  after 30 s with curl, 90 s timeout in code), while bing.com
+  works from the same sandbox. Every local request therefore
+  used the deterministic fallback parser
+  (`understanding_source: deterministic_fallback`), which is
+  verified correct for all 5 spec queries by the unit tests.
+  Each request took ~95 s, almost all of it the 90 s NVIDIA
+  timeout. The same NVIDIA key was proven working live on
+  Render in the author's previous Dxora test (18 Nov 2026,
+  deployed smoke test passed, $0.00), so the LLM path is
+  expected to work on the deployed demo — **verify it there**
+  (see `DEPLOYMENT.md` §4) rather than trusting this local run.
+- **The Bing fallback returns poor, flaky results from
+  datacenter egress.** Two full runs of all 5 queries: run 1
+  returned 1 prospect (cricket), run 2 returned 0 for all 5.
+  Spot checks of Bing's raw results: "digital marketing agency
+  New York" → dictionary definitions of "DIGITAL" (and, on a
+  repeat, Lola Blankets product pages); "startup founders
+  London" → Windows startup-programs articles; "restaurant
+  owners Dubai" → Oklahoma City restaurants; "football ..."
+  → NFL/BBC/Wikipedia only. Every other keyless engine probed
+  was also dead from the sandbox (DuckDuckGo HTML/Lite: bot
+  challenge; Mojeek/Ecosia/Qwant: 403; Yahoo: 500; Brave HTML:
+  429; Startpage: JS challenge; Yandex: 302; searx.be: 0
+  links). **Recommendation: configure `GOOGLE_API_KEY` +
+  `GOOGLE_CX` (official Custom Search JSON API, free tier 100
+  queries/day) and `YOUTUBE_API_KEY` before relying on the
+  demo for evaluation** — one Google Cloud API key covers both.
+  With those set, the service uses the official APIs and Bing
+  is not touched.
+- **Two real bugs were found by the live runs and fixed:**
+  (1) `canonical_handle` used only the first path segment, so
+  every `linkedin.com/in/<slug>` collapsed to one handle and
+  all LinkedIn profiles merged into a single prospect —
+  regression test added; (2) Bing's empty/challenge page
+  (HTTP 200, no results) was returned as a real empty result
+  instead of retried — now retried once, then reported as
+  `unavailable`.
+
+Post-fix verification (local, Bing backend): cricket →
+1 real prospect (Live Cricket Scores, cricinfo.com, 0.7 —
+`sample-response.json`); football → 0 prospects, honest empty
+result with per-platform status. The deployed demo still needs
+its own live verification with 2+ queries (see
 `DEPLOYMENT.md` §4).
 
 ## Project structure
@@ -275,7 +337,7 @@ app/
     validators.py          SSRF guard (verbatim from the previous test)
     normalizers.py         name/URL/email/phone normalisation
 tests/
-  test_prospect_discovery.py  29 tests (validators, parser, scoring, dedupe, API, orchestration)
+  test_prospect_discovery.py  30 tests (validators, parser, scoring, dedupe, API, orchestration)
 ```
 
 ## Submission

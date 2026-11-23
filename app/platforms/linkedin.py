@@ -8,7 +8,7 @@ Login, jobs, feed and search pages are not.
 
 NAME = "LinkedIn"
 DOMAINS = ("linkedin.com",)
-SEARCH_HINT = "LinkedIn"
+SEARCH_HINT = "linkedin.com"
 
 _BLOCKED_SEGMENTS = ("/login", "/jobs", "/feed", "/search", "/messaging", "/checkpoint")
 

@@ -66,20 +66,28 @@ def _location_string(understanding: QueryUnderstanding) -> str:
 
 def _build_search_queries(understanding: QueryUnderstanding) -> list[tuple[str, str]]:
     """(platform_name, query_text) pairs. 'general' and 'website' are
-    pseudo-platforms whose results are attributed by domain."""
+    pseudo-platforms whose results are attributed by domain.
+
+    The platform hint is a domain (``linkedin.com``) and goes FIRST:
+    Bing ignores ``site:`` operators and trailing platform words, but
+    a leading domain measurably biases its results toward that domain
+    (verified live 24 Nov 2026). The general query uses audience +
+    place only — repeating the interest (``Football Football
+    lovers ...``) adds nothing.
+    """
     loc = understanding.location
     place = " ".join(p for p in (loc.city, loc.country) if p)
     interest = understanding.interest
     audience = understanding.audience
     queries: list[tuple[str, str]] = [
-        ("general", " ".join(p for p in (interest, audience, place) if p)),
+        ("general", " ".join(p for p in (audience, place) if p)),
     ]
     if understanding.target_type == "business":
         queries.append(("website", " ".join(p for p in (interest, place) if p)))
     for name in ("LinkedIn", "YouTube", "Instagram", "Facebook", "X", "Threads"):
         hint = platforms.search_hint(name)
         queries.append(
-            (name, " ".join(p for p in (audience, place, hint) if p))
+            (name, " ".join(p for p in (hint, audience, place) if p))
         )
     return [(name, q) for name, q in queries if q.strip()]
 
@@ -263,6 +271,7 @@ def _fold_general_counts(
         elif status.status == "no_results" and count > 0:
             status.status = "ok"
             status.results = count
+            status.detail = ""  # the earlier 'no usable profiles' note no longer applies
 
 
 async def _enrich_with_contacts(candidates: list[Prospect]) -> None:

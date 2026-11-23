@@ -7,7 +7,7 @@ marketplace, watch and search pages are not.
 
 NAME = "Facebook"
 DOMAINS = ("facebook.com", "fb.com")
-SEARCH_HINT = "Facebook"
+SEARCH_HINT = "facebook.com"
 
 _BLOCKED_SEGMENTS = (
     "/login", "/groups", "/marketplace", "/watch", "/search",

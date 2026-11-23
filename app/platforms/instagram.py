@@ -7,7 +7,7 @@ index (see README). ``/<handle>`` is a profile; ``/p/`` (posts),
 
 NAME = "Instagram"
 DOMAINS = ("instagram.com",)
-SEARCH_HINT = "Instagram"
+SEARCH_HINT = "instagram.com"
 
 _BLOCKED_SEGMENTS = ("/p/", "/reel/", "/reels/", "/explore", "/accounts", "/direct")
 

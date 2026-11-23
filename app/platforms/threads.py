@@ -7,7 +7,7 @@ index (see README). ``/@handle`` is a profile; everything else
 
 NAME = "Threads"
 DOMAINS = ("threads.net", "threads.com")
-SEARCH_HINT = "Threads"
+SEARCH_HINT = "threads.net"
 
 
 def is_profile_url(url: str) -> bool:

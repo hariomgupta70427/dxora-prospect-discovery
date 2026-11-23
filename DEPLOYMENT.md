@@ -42,7 +42,7 @@ git push -u origin main
 ```
 
 Verify on GitHub: https://github.com/hariomgupta70427/dxora-prospect-discovery
-— 23+ files, no `.env` in the file list, README rendering.
+— 40+ files, no `.env` in the file list, README rendering.
 
 ## 3. Deploy on Render (free tier)
 

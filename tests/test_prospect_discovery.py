@@ -205,6 +205,23 @@ def test_dedupe_merges_shared_handle():
     assert len(deduplicate([a, c])) == 1
 
 
+def test_dedupe_keeps_different_linkedin_profiles_separate():
+    """Regression: canonical_handle used to return only the first path
+    segment, so every linkedin.com/in/<slug> collapsed to
+    'linkedin.com/in' and all LinkedIn profiles merged into one."""
+    a = _prospect(
+        "INDIAN CRICKET LOVERS",
+        "Ahmedabad, India",
+        [("LinkedIn", "https://in.linkedin.com/in/indian-cricket-lovers-41481b296")],
+    )
+    b = _prospect(
+        "Cricket Lover",
+        "Ahmedabad, India",
+        [("LinkedIn", "https://in.linkedin.com/in/cricket-lover-023b0a429")],
+    )
+    assert len(deduplicate([a, b])) == 2
+
+
 # --- platform registry ---------------------------------------------------
 
 def test_platform_for_url():

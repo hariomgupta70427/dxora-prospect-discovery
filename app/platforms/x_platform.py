@@ -7,7 +7,7 @@ and settings pages are not.
 
 NAME = "X"
 DOMAINS = ("x.com", "twitter.com")
-SEARCH_HINT = "X Twitter"
+SEARCH_HINT = "x.com"
 
 _BLOCKED_SEGMENTS = ("/home", "/search", "/explore", "/settings", "/login", "/i/")
 

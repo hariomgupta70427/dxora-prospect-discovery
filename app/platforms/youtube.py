@@ -9,7 +9,7 @@ pages are not — a video is not a prospect record.
 
 NAME = "YouTube"
 DOMAINS = ("youtube.com", "youtu.be")
-SEARCH_HINT = "YouTube channel"
+SEARCH_HINT = "youtube.com"
 
 
 def is_profile_url(url: str) -> bool:
