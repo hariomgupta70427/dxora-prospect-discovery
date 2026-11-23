@@ -11,3 +11,7 @@ venv/
 # Test / tooling
 .pytest_cache/
 *.log
+
+# runtime artifacts (local server process)
+.server.pid
+live-server.log
