@@ -50,7 +50,7 @@ per-platform status and honest limitations in its meta object.
 Query understanding is done by an LLM (NVIDIA Nemotron 3 Ultra,
 with Gemini 2.5 Flash as fallback and a deterministic parser as
 a final fallback), relevance is scored deterministically, and
-all 5 spec queries were tested end to end against the live
+all 5 spec queries were tested end to end against the local
 service (football lovers in Washington DC, digital marketing
 agency owners in New York, startup founders in London, cricket
 lovers in Ahmedabad, restaurant owners in Dubai). The full
