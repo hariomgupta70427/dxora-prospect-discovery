@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets — NEVER commit. All keys come from environment variables.
+.env
+
+# Test / tooling
+.pytest_cache/
+*.log
