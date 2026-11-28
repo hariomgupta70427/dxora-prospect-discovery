@@ -2,7 +2,7 @@
 
 **Status: DRAFT ONLY.** The parent agent sends this only after
 Hariom approves the exact text, and only after the GitHub repo is
-public and the Render demo is verified live. Do not send before
+public and the Railway demo is verified live. Do not send before
 the two follow-ups below are done by Hariom himself.
 
 ## Before sending — Hariom must do these first
@@ -32,10 +32,10 @@ GitHub repository:
 https://github.com/hariomgupta70427/dxora-prospect-discovery
 
 Live deployed demo:
-https://dxora-prospect-discovery.onrender.com
+https://dxora-prospect-discovery-production.up.railway.app
 
 Interactive API docs:
-https://dxora-prospect-discovery.onrender.com/docs
+https://dxora-prospect-discovery-production.up.railway.app/docs
 
 What the API does
 -----------------
@@ -48,15 +48,24 @@ returned — nothing is fabricated. Every response also reports
 per-platform status and honest limitations in its meta object.
 
 Query understanding is done by an LLM (NVIDIA Nemotron 3 Ultra,
-with Gemini 2.5 Flash as fallback and a deterministic parser as
-a final fallback), relevance is scored deterministically, and
-all 5 spec queries were tested end to end against the local
-service (football lovers in Washington DC, digital marketing
-agency owners in New York, startup founders in London, cricket
-lovers in Ahmedabad, restaurant owners in Dubai). The full
-responses are in live-smoke-test/ in the repo, and the README
-documents the LLM comparison (4 providers, prices re-checked
-24 Nov 2026), the platform sources, and the limitations.
+with a deterministic parser as fallback), relevance is scored
+deterministically, and all 5 spec queries were tested end to
+end against the live demo (football lovers in Washington DC,
+digital marketing agency owners in New York, startup founders
+in London, cricket lovers in Ahmedabad, restaurant owners in
+Dubai) — 16 prospects returned across the 5 queries, 4 of the
+5 queries returning results. The full responses are in
+live-smoke-test/ in the repo, and the README documents the LLM
+comparison (4 providers, prices re-checked 24 Nov 2026), the
+platform sources, and the limitations.
+
+One honest limitation on the live demo: its search currently
+runs on Bing + the YouTube Data API v3. Google Custom Search
+is configured, but Google returns HTTP 403 for this Google
+account even though the API shows enabled — verified across a
+brand-new API key, a brand-new Cloud project, and a brand-new
+search engine — so the non-YouTube platforms report their
+status honestly in meta instead of returning faked results.
 
 How this build answers the feedback on my previous test
 --------------------------------------------------------

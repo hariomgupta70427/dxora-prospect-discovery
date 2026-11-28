@@ -16,7 +16,7 @@ variables, only verified public profiles/links, anything inferred
 is labelled, and platforms that could not be integrated are
 documented as limitations instead of faked.
 
-**Live demo:** `https://dxora-prospect-discovery.onrender.com`
+**Live demo:** `https://dxora-prospect-discovery-production.up.railway.app`
 (open `/docs` for the interactive API docs)
 
 ## How it works
@@ -105,9 +105,10 @@ Note the `understanding_source: deterministic_fallback` and
 `provider: none` in this local run: the sandbox where this was
 tested blocks the LLM hosts (both NVIDIA and Gemini time out —
 see "Live smoke test"), so the deterministic parser produced the
-understanding. On the deployed Render demo the LLM path runs
-(NVIDIA primary, Gemini fallback) and `meta` reports the real
-provider, model, tokens and cost. The parser is verified correct
+understanding. On the deployed Railway demo the LLM path runs
+(NVIDIA Nemotron 3 Ultra primary, deterministic parser fallback —
+no Gemini key is configured on the live deployment) and `meta`
+reports the real provider, model, tokens and cost. The parser is verified correct
 for all 5 spec queries by the unit tests, so the fallback loses
 nothing on well-formed queries.
 
@@ -122,13 +123,13 @@ Swagger UI.
 
 ## The 5 spec queries — tested
 
-| # | Query | Local result (Bing backend, no search API key) |
-|---|-------|--------|
-| 1 | Football lovers in Washington DC in USA | 0 prospects — Bing returns only generic NFL/BBC/Wikipedia pages for this query from the sandbox; all correctly filtered out by the relevance gate (see "Live smoke test") |
-| 2 | Digital marketing agency owners in New York USA | 0 prospects in the full runs — Bing returned dictionary definitions of "DIGITAL" |
-| 3 | Startup founders in London UK | 0 prospects — Bing returned Windows "startup programs" articles |
-| 4 | Cricket lovers in Ahmedabad India | **1 prospect** — Live Cricket Scores (cricinfo.com, score 0.7); an earlier run also returned 2 LinkedIn profiles (INDIAN CRICKET LOVERS, Cricket Lover) |
-| 5 | Restaurant owners in Dubai UAE | 0 prospects — Bing returned Oklahoma City restaurants, ignoring Dubai entirely |
+| # | Query | Local result (Bing backend, no search API key) | Live result (Railway demo, 28 Nov 2026) |
+|---|-------|--------|--------|
+| 1 | Football lovers in Washington DC in USA | 0 prospects — Bing returns only generic NFL/BBC/Wikipedia pages for this query from the sandbox; all correctly filtered out by the relevance gate (see "Live smoke test") | 0 prospects |
+| 2 | Digital marketing agency owners in New York USA | 0 prospects in the full runs — Bing returned dictionary definitions of "DIGITAL" | **4 prospects** — all YouTube channels (Turn It Orange, MSM Digital, CoverClick, NY Business Promotion) |
+| 3 | Startup founders in London UK | 0 prospects — Bing returned Windows "startup programs" articles | **3 prospects** — all YouTube channels (Startup Week London, UK Founders News, Novabook) |
+| 4 | Cricket lovers in Ahmedabad India | **1 prospect** — Live Cricket Scores (cricinfo.com, score 0.7); an earlier run also returned 2 LinkedIn profiles (INDIAN CRICKET LOVERS, Cricket Lover) | **2 prospects** — YouTube channels (Cricket lovers, INDIA CRICKET LOVERS) |
+| 5 | Restaurant owners in Dubai UAE | 0 prospects — Bing returned Oklahoma City restaurants, ignoring Dubai entirely | **7 prospects** — all YouTube channels (incl. Al Ibrahimi Restaurant UAE, Horex UAE) |
 
 The 0-prospect rows are a **search-backend problem, not a
 pipeline problem**: the pipeline (understanding → search → score →
@@ -301,6 +302,21 @@ account):**
   demo for evaluation** — one Google Cloud API key covers both.
   With those set, the service uses the official APIs and Bing
   is not touched.
+
+  **Update 28 Nov 2026 — the keys were configured on the live
+  deployment, but Google Custom Search does not work for this
+  Google account:** every Custom Search call returns HTTP 403
+  "This project does not have the access to Custom Search JSON
+  API", although the API shows Enabled. This was verified
+  exhaustively on 28 Nov: a brand-new API key, a brand-new
+  Google Cloud project, and a brand-new search engine (same 36
+  sites) all return the identical 403, and disabling +
+  re-enabling the API did not fix it — so the block is
+  account-level for this Google account, not a key, project,
+  or engine problem. The live demo therefore runs on Bing HTML
+  + YouTube Data API v3 (the YouTube key works fine on the same
+  account). The recommendation above still stands for any
+  deployment under a different Google account.
 - **Two real bugs were found by the live runs and fixed:**
   (1) `canonical_handle` used only the first path segment, so
   every `linkedin.com/in/<slug>` collapsed to one handle and
@@ -313,9 +329,19 @@ account):**
 Post-fix verification (local, Bing backend): cricket →
 1 real prospect (Live Cricket Scores, cricinfo.com, 0.7 —
 `sample-response.json`); football → 0 prospects, honest empty
-result with per-platform status. The deployed demo still needs
-its own live verification with 2+ queries (see
-`DEPLOYMENT.md` §4).
+result with per-platform status.
+
+Live verification (Railway demo, 28 Nov 2026 — full 5-query run,
+responses in `live-smoke-test/`): football → 0 prospects;
+digital marketing New York → 4; startup founders London → 3;
+cricket Ahmedabad → 2; restaurant owners Dubai → 7 — **16
+prospects in total, all YouTube channels with verified public
+links**, every request HTTP 200 in 5–15 s, LLM provider NVIDIA
+Nemotron 3 Ultra (live). LinkedIn / Instagram / Facebook / X /
+Threads return 0 on the live demo because Google Custom Search
+is blocked at the account level (see above); the API reports
+each platform's status honestly in `meta.platforms` instead of
+faking results.
 
 ## Project structure
 
@@ -343,6 +369,6 @@ tests/
 ## Submission
 
 - GitHub repo: https://github.com/hariomgupta70427/dxora-prospect-discovery
-- Live demo: https://dxora-prospect-discovery.onrender.com (`/docs`)
+- Live demo: https://dxora-prospect-discovery-production.up.railway.app (`/docs`)
 - Author: Hariom Gupta — https://hariomgupta.vercel.app —
   https://www.linkedin.com/in/hariomgupta70427/
