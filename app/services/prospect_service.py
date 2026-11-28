@@ -138,9 +138,20 @@ async def discover(query: str) -> ProspectDiscoveryResponse:
 
     search_queries = _build_search_queries(understanding)
     sem = asyncio.Semaphore(3)
-    search_results = await asyncio.gather(
-        *[_search_one(sem, name, q) for name, q in search_queries]
-    )
+    try:
+        search_results = await asyncio.wait_for(
+            asyncio.gather(
+                *[_search_one(sem, name, q) for name, q in search_queries]
+            ),
+            timeout=settings.search_phase_timeout_seconds,
+        )
+    except asyncio.TimeoutError:
+        # A slow backend must not stall the request: report every
+        # platform as timed out and still return a response.
+        search_results = [
+            (name, [], "", "search phase timed out")
+            for name, _ in search_queries
+        ]
 
     # Attribute results to platforms and score them.
     platform_status: dict[str, PlatformStatus] = {}
@@ -287,7 +298,11 @@ async def _enrich_with_contacts(candidates: list[Prospect]) -> None:
     if not websites:
         return
     headers = {"User-Agent": "Mozilla/5.0"}
-    async with httpx.AsyncClient(headers=headers, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        headers=headers,
+        follow_redirects=True,
+        timeout=settings.fetch_timeout_seconds,
+    ) as client:
         pages = await asyncio.gather(
             *[
                 fetch_page(client, next(l.link for l in p.social_link if l.platform == "Google"))

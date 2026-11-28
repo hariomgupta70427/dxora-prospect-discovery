@@ -128,9 +128,16 @@ async def _search_bing(
             if response.status_code != 200:
                 raise SearchError(f"Bing returned HTTP {response.status_code}")
             raw = _parse_bing_html(response.text)
+            # Resolve destination links concurrently: resolving them
+            # one by one costs up to 10 s per link (8 links = 80 s
+            # per search), which is what let one slow backend stall
+            # a whole request. Concurrently the whole batch is
+            # bounded by a single 10 s timeout.
+            urls = await asyncio.gather(
+                *[_resolve_bing_link(client, href) for _, href, _ in raw[:count]]
+            )
             results: list[SearchResult] = []
-            for title, href, snippet in raw[:count]:
-                url = await _resolve_bing_link(client, href)
+            for (title, _href, snippet), url in zip(raw[:count], urls):
                 if url:
                     results.append(SearchResult(title=title, url=url, snippet=snippet))
             if not results:
@@ -233,7 +240,11 @@ async def search(
         return [], "mock"
     count = count or settings.search_results_per_query
     headers = {"User-Agent": BROWSER_UA}
-    async with httpx.AsyncClient(headers=headers, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        headers=headers,
+        follow_redirects=True,
+        timeout=settings.search_timeout_seconds,
+    ) as client:
         if settings.google_cse_configured:
             return await _search_google_cse(client, query, count), "google_cse"
         return await _search_bing(client, query, count), "bing"

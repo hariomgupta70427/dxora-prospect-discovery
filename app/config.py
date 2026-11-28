@@ -87,6 +87,11 @@ class Settings:
     # Fetching / discovery limits.
     search_timeout_seconds: float = 20.0
     fetch_timeout_seconds: float = 10.0
+    # Overall deadline for the whole search phase (all platforms
+    # together). A single slow backend must not stall the request
+    # past this: on timeout the platforms report "search phase
+    # timed out" and the endpoint still returns a response.
+    search_phase_timeout_seconds: float = 120.0
     max_redirects: int = 5
     max_fetch_bytes: int = 500_000
     # How many search results to keep per search query.
